@@ -8,7 +8,7 @@ Carry USB Phrases and USB Played on the same DJ USB drive as your music, includi
 
 ## Downloads
 
-Download the tested Windows ZIP or macOS DMG from the [release page](https://github.com/psybill/usbphrases-portable/releases/tag/portable-0.8.1). SHA256SUMS.txt contains package checksums. The refreshed binaries were built from commit [`1eb809d`](https://github.com/psybill/usbphrases-portable/tree/1eb809d420bed69976fdc58e4878d2ce3141852e); the automatically generated source archive for the older release tag does not include that refresh.
+Download the tested Windows ZIP or macOS DMG from the [release page](https://github.com/psybill/usbphrases-portable/releases/tag/portable-0.8.1). SHA256SUMS.txt contains package checksums. These are the original, manually tested refreshed binaries from 15 December 2026, transferred unchanged to this repository. The source archive is a snapshot of the portable project; release packages are provided separately.
 
 ## Usage
 
