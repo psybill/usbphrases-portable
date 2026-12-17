@@ -1,0 +1,50 @@
+name: macOS 0.8.1 upgrade test
+on:
+  workflow_dispatch:
+  push:
+    branches: [upgrade-0.8.1]
+    paths: ['mac-native/**', 'upgrade/apply-portable-policy.py', '.github/workflows/mac-upgrade-test.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch upstream source
+        run: git clone --depth 1 --branch v0.8.1 https://github.com/idiidk/platendoos.git upstream
+      - name: Build universal library
+        run: |
+          python3 upgrade/apply-portable-policy.py upstream
+          cd upstream
+          RBM_EDITION=public PLATENDOOS_VERSION=0.8.1 zsh compile.sh
+      - name: Assemble native launcher
+        run: |
+          cp upstream/build/librbmods.dylib mac-native/payload/
+          cp upstream/LICENSE upstream/NOTICE.md mac-native/payload/
+          cp upstream/hooks.def mac-native/
+          cp upstream/patcher/macho.h mac-native/patcher/
+          bash mac-native/build.sh
+          cd mac-native/build
+          cp ../config.txt .
+          zip -X USB-Phrases-Mac-Native.zip config.txt
+          unzip -t USB-Phrases-Mac-Native.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: USB-Phrases-macOS-0.8.1-test
+          path: mac-native/build/USB-Phrases-Mac-Native.zip
+          compression-level: 0
+      - name: Create and verify disk image
+        run: |
+          cd mac-native/build
+          mkdir -p dmg-stage
+          ditto USB-Phrases.app dmg-stage/USB-Phrases.app
+          cp config.txt dmg-stage/
+          printf '%s\n' 'Copy USB-Phrases.app and config.txt together into a writable folder on your Mac or USB drive. Do not launch from the mounted disk image.' > dmg-stage/Read-me.txt
+          hdiutil create -volname USB-Phrases -srcfolder dmg-stage -format UDZO -ov USB-Phrases-macOS.dmg
+          hdiutil verify USB-Phrases-macOS.dmg
+      - name: Publish private DMG test asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "mac-dmg-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" mac-native/build/USB-Phrases-macOS.dmg --target "$GITHUB_SHA" --draft --title "macOS DMG packaging test" --notes "Private packaging test; rekordbox 7.2.20 tested. Copy app and config together to a writable folder before launch."

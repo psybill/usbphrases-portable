@@ -1,0 +1,29 @@
+name: Clean superseded draft releases
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cleanup-test-releases.yml']
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify final release and remove redundant drafts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh repo view "$GH_REPO" --json visibility --jq .visibility)" = PRIVATE
+          test "$(gh release view portable-0.8.1 --json isDraft --jq .isDraft)" = false
+          gh release view portable-0.8.1 --json assets --jq '.assets[].name' | tee assets.txt
+          grep -Fx USB-Phrases-Windows.zip assets.txt
+          grep -Fx USB-Phrases-macOS.dmg assets.txt
+          grep -Fx SHA256SUMS.txt assets.txt
+          for tag in mac-dmg-test-47426385701-1 mac-dmg-test-47422835977-1 mac-dmg-test-47420158999-1; do
+            if test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true; then
+              gh release delete "$tag" --yes
+            fi
+          done
+          gh release list

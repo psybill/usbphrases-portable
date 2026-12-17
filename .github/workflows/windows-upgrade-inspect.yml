@@ -1,0 +1,25 @@
+name: Windows 0.8.1 migration inspection
+on:
+  push:
+    branches: [upgrade-0.8.1]
+    paths: ['.github/workflows/windows-upgrade-inspect.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect previous portable source
+        run: |
+          mkdir previous
+          unzip -q USB-Phrases-Icon-Build.zip -d previous
+          cat previous/tools/win/launcher.cpp
+          grep -nE 'configDir|logFile|cacheDir' previous/core/plat_win.cpp
+          cat previous/tools/win/build.sh
+      - name: Inspect upstream changes
+        run: |
+          git clone --depth 1 --branch v0.8.1 https://github.com/idiidk/platendoos.git upstream
+          python3 upgrade/apply-portable-policy.py upstream
+          diff -u previous/tools/win/launcher.cpp upstream/tools/win/launcher.cpp || test "$?" = 1

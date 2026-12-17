@@ -1,0 +1,50 @@
+name: Windows 0.8.1 upgrade test
+on:
+  workflow_dispatch:
+  push:
+    branches: [upgrade-0.8.1]
+    paths: ['upgrade/**', '.github/workflows/windows-upgrade-test.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare sources
+        run: |
+          mkdir previous
+          unzip -q USB-Phrases-Icon-Build.zip -d previous
+          git clone --depth 1 --branch v0.8.1 https://github.com/idiidk/platendoos.git upstream
+          python3 upgrade/apply-portable-policy.py upstream
+          python3 upgrade/apply-windows-portable.py upstream previous
+      - name: Retrieve version-matched Windows tables
+        run: |
+          curl -fL --retry 3 https://github.com/idiidk/platendoos/releases/download/v0.8.1/platendoos-windows-0.8.1.zip -o upstream-windows.zip
+          unzip -q upstream-windows.zip -d upstream-release
+          mkdir -p upstream/tools/win/tables upstream/tools/win/sigs
+          find upstream-release -name '*.tbl' -exec cp {} upstream/tools/win/tables/ \;
+          find upstream-release -name '*.sig' -exec cp {} upstream/tools/win/sigs/ \;
+          ls upstream/tools/win/tables/*.tbl
+          ls upstream/tools/win/sigs/*.sig
+          python3 upstream/tools/win/checkinputs.py upstream upstream/tools/win/tables/*.tbl upstream/tools/win/sigs/*.sig
+      - name: Install build tools
+        run: brew install llvm lld xwin
+      - name: Prepare Windows SDK
+        run: xwin --accept-license splat --output "$HOME/rbwin/xwin"
+      - name: Build Windows package
+        working-directory: upstream
+        run: RBM_EDITION=public RBM_JOBS=4 PLATENDOOS_VERSION=0.8.1 zsh tools/win/build.sh
+      - name: Assemble portable package
+        run: |
+          pkg=upstream/build/win/platendoos
+          rm -f "$pkg/platendoos patcher.exe" "$pkg"/*.pdb "$pkg"/*.lib
+          mv "$pkg/platendoos.exe" "$pkg/USB-Phrases.exe"
+          cp mac-native/config.txt "$pkg/"
+          ls "$pkg"/rbmods/*.tbl
+          ls "$pkg"/rbmods/sigs/*.sig
+      - uses: actions/upload-artifact@v4
+        with:
+          name: USB-Phrases-Windows-0.8.1-test
+          path: upstream/build/win/platendoos/
+          if-no-files-found: error

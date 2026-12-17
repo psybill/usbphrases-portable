@@ -1,0 +1,33 @@
+name: Publish private portable release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: USB-Phrases-Icon-Test
+          run-id: 46634378418
+          github-token: ${{ github.token }}
+          path: windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: USB-Phrases-Mac-Download
+          run-id: 47232312816
+          github-token: ${{ github.token }}
+          path: mac
+      - name: Package and publish internal release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          (cd windows && zip -qr ../USB-Phrases-Windows.zip .)
+          cp mac/USB-Phrases-Mac-Native.zip USB-Phrases-macOS.zip
+          unzip -t USB-Phrases-Windows.zip
+          unzip -t USB-Phrases-macOS.zip
+          gh release create "portable-internal-${GITHUB_RUN_ID}" USB-Phrases-Windows.zip USB-Phrases-macOS.zip --target "$GITHUB_SHA" --prerelease --title "USB-Phrases Portable — internal test" --notes "Target rekordbox versions: 7.2.19 and 7.2.20. Compatibility with 7.3.0 and later is unverified. Not all platform/version combinations have been tested. Private experimental builds based on Platendoos by idiidk (https://github.com/idiidk/platendoos)."

@@ -1,0 +1,41 @@
+name: Finalize validated portable release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/organize-private-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Promote tested assets without rebuilding
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh repo view "$GH_REPO" --json visibility --jq .visibility)" = PRIVATE
+          mkdir -p tested backup
+          gh release download portable-0.8.1-icon-49320219112 --dir tested
+          (cd tested && sha256sum -c SHA256SUMS.txt)
+          echo 'a0c19e4bdff5f698d3f44f544f59c0cf7c367ac8d25856fd956852cc30bd6567  tested/USB-Phrases-macOS.dmg' | sha256sum -c
+          echo 'e92f1c92c3593a7e660cac4cd40df00e2a9758d381d537c53b654bac3a6df0cc  tested/USB-Phrases-Windows.zip' | sha256sum -c
+          gh release download portable-0.8.1 --dir backup
+          (cd backup && sha256sum -c SHA256SUMS.txt)
+          if ! gh release upload portable-0.8.1 tested/* --clobber; then
+            gh release upload portable-0.8.1 backup/* --clobber
+            exit 1
+          fi
+          mkdir verified
+          gh release download portable-0.8.1 --dir verified
+          (cd verified && sha256sum -c SHA256SUMS.txt)
+          for f in SHA256SUMS.txt USB-Phrases-macOS.dmg USB-Phrases-Windows.zip; do
+            cmp "tested/$f" "verified/$f"
+          done
+          gh release edit portable-0.8.1 --title "USB-Phrases Portable 0.8.1" --notes-file RELEASE-NOTES.md --latest
+          gh release delete portable-0.8.1-icon-49320219112 --yes
+          gh release delete portable-internal-47235621722 --yes
+          gh release list

@@ -1,0 +1,34 @@
+name: Final portable 0.8.1 draft
+on:
+  push:
+    branches: [upgrade-0.8.1]
+    paths: ['.github/workflows/final-portable-release.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  package:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve tested packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist windows
+          gh release download mac-dmg-test-47420158999-1 --pattern USB-Phrases-macOS.dmg --dir dist
+          gh run download 47427060513 --name USB-Phrases-Windows-0.8.1-test --dir windows
+          test -f windows/USB-Phrases.exe
+          test -f windows/config.txt
+          test -f windows/rbmods.dll
+          ls windows/rbmods/*.tbl
+          hdiutil verify dist/USB-Phrases-macOS.dmg
+          (cd windows && zip -qr ../dist/USB-Phrases-Windows.zip .)
+          unzip -t dist/USB-Phrases-Windows.zip
+          (cd dist && shasum -a 256 USB-Phrases-* > SHA256SUMS.txt)
+      - name: Create private draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create portable-0.8.1 --target "$GITHUB_SHA" --draft --title "USB-Phrases Portable 0.8.1" --notes-file README.md dist/*

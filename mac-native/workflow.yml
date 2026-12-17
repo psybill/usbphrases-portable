@@ -1,0 +1,15 @@
+name: USB-Phrases macOS native
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build universal launcher
+        run: bash mac-native/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: USB-Phrases-Mac-Native
+          path: mac-native/build/USB-Phrases-Mac-Native.zip
+          if-no-files-found: error

@@ -1,0 +1,62 @@
+name: Build Windows portable ICON
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract source
+        run: |
+          mkdir icon-build
+          unzip -q USB-Phrases-Icon-Build.zip -d icon-build
+
+      - name: Fix Windows SDK macro and icon colors
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("icon-build/tools/win/launcher.cpp")
+          s = p.read_text()
+          s = re.sub(r'\bsmall\b', 'smallIcon', s)
+          p.write_text(s)
+
+          p = Path("icon-build/mods/badge_chip.h")
+          s = p.read_text()
+
+          old = 'fill ?: [NSColor colorWithSRGBRed:0.16 green:0.47 blue:0.92 alpha:1]'
+          new = 'fill ?: [NSColor whiteColor]'
+          assert old in s, "Icon background pattern not found"
+          s = s.replace(old, new)
+
+          old = '[[NSColor whiteColor] set];'
+          new = '[[NSColor colorWithSRGBRed:0.16 green:0.47 blue:0.92 alpha:1] set];'
+          assert old in s, "Icon foreground pattern not found"
+          s = s.replace(old, new)
+
+          p.write_text(s)
+          print("Icon colors updated successfully")
+          PY
+
+      - name: Install build tools
+        run: brew install llvm lld xwin
+
+      - name: Prepare Windows SDK
+        run: |
+          xwin --accept-license splat --output "$HOME/rbwin/xwin"
+
+      - name: Build Windows package
+        working-directory: icon-build
+        run: |
+          RBM_EDITION=public RBM_JOBS=4 zsh tools/win/build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: USB-Phrases-Icon-Test
+          path: icon-build/build/win/platendoos/
+          if-no-files-found: error

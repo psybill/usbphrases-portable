@@ -1,0 +1,5 @@
+# USB-Phrases Portable
+# 1 = enabled, 0 = disabled. Restart to apply changes.
+usbphrases=1
+usbplayed=1
+usbplayed_keep=0
