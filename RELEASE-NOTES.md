@@ -31,7 +31,7 @@ Close rekordbox. Extract the Windows ZIP or mount the Mac DMG and copy the app a
 
 ## Launcher refresh — 15 December 2026
 
-The refreshed packages were manually validated on both Windows and macOS from a DJ USB drive: launcher startup, custom launcher icon and USB phrase display. On macOS, startup succeeded directly after security approval; the running rekordbox copy intentionally retains the inverted Platendoos icon. These checks do not extend the compatibility matrix below or above to untested versions.
+The refreshed packages were manually validated on both Windows and macOS from a DJ USB drive: launcher startup, custom launcher icon and USB phrase display. On macOS, startup succeeded directly after security approval; the running rekordbox copy intentionally retains the inverted Platendoos icon. These checks do not extend the compatibility matrix above to untested versions.
 
 ## Maintenance
 Updates will be considered when a new rekordbox version breaks compatibility or a relevant bug or fix warrants an update. This project will not track every Platendoos release. No fixed update schedule or guarantee of future compatibility.
